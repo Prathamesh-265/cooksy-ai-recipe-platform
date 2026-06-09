@@ -173,7 +173,7 @@ function RecipeContent() {
     );
   }
 
- // console.log(recipe, recipeData);
+  // console.log(recipe, recipeData);
 
   // Error state
   if (loadingRecipe === false && !recipe) {
@@ -212,8 +212,8 @@ function RecipeContent() {
 
   // Main recipe view
   return (
-    <div className="min-h-screen bg-stone-50 pt-24 pb-16 px-4">
-      <div className="container mx-auto max-w-5xl">
+    <div className="min-h-screen bg-stone-50 pt-24 pb-16 px-3">
+      <div className="container mx-auto max-w-5xl w-full min-w-0 overflow-hidden">
         {/* Header */}
         <div className="mb-8">
           <Link
@@ -225,7 +225,7 @@ function RecipeContent() {
           </Link>
 
           {/* Title Section */}
-          <div className="bg-white p-8 md:p-10 border-2 border-stone-200 mb-6">
+          <div className="bg-white p-4 md:p-10 border-2 border-stone-200 mb-6">
             {/* Badges */}
             {recipe.imageUrl && (
               <div className="relative w-full h-72 overflow-hidden mb-7">
@@ -337,9 +337,9 @@ function RecipeContent() {
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
+        <div className="grid lg:grid-cols-3 gap-6 min-w-0 overflow-hidden">
           {/* Left Column - Ingredients & Nutrition */}
-          <div className="lg:col-span-1 space-y-6">
+          <div className="lg:col-span-1 space-y-6 min-w-0">
             {/* Ingredients */}
             <div className="bg-white p-6 border-2 border-stone-200 lg:sticky lg:top-24">
               <h2 className="text-2xl font-bold text-stone-900 mb-4 flex items-center gap-2">
@@ -366,7 +366,7 @@ function RecipeContent() {
                         key={i}
                         className="flex flex-col md:flex-row md:justify-between gap-1 md:gap-2 text-stone-700 py-2 border-b border-stone-100 last:border-0"
                       >
-                        <span className="w-28 md:w-32 shrink-0">
+                        <span className="w-auto md:w-32 shrink-0">
                           {ingredient.item}
                         </span>
                         <span className="font-bold text-orange-600 text-sm text-left flex-1">
@@ -395,38 +395,38 @@ function RecipeContent() {
                     lockText="Nutrition info is Pro-only"
                   >
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="bg-orange-50 p-3 text-center border-2 border-orange-100">
-                        <div className="text-sm md:text-xl font-bold text-orange-600 leading-tight">
+                      <div className="bg-orange-50 p-3 text-center border-2 border-orange-100 overflow-hidden min-w-0">
+                        <div className="text-xs font-bold text-orange-600 leading-snug break-words">
                           {recipe.nutrition.calories}
                         </div>
-                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide">
+                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide mt-1">
                           Calories
                         </div>
                       </div>
 
-                      <div className="bg-stone-50 p-3 text-center border-2 border-stone-100">
-                        <div className="text-2xl font-bold text-stone-900">
+                      <div className="bg-stone-50 p-3 text-center border-2 border-stone-100 overflow-hidden min-w-0">
+                        <div className="text-xs font-bold text-stone-900 leading-snug break-words">
                           {recipe.nutrition.protein}
                         </div>
-                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide">
+                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide mt-1">
                           Protein
                         </div>
                       </div>
 
-                      <div className="bg-stone-50 p-3 text-center border-2 border-stone-100">
-                        <div className="text-2xl font-bold text-stone-900">
+                      <div className="bg-stone-50 p-3 text-center border-2 border-stone-100 overflow-hidden min-w-0">
+                        <div className="text-xs font-bold text-stone-900 leading-snug break-words">
                           {recipe.nutrition.carbs}
                         </div>
-                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide">
+                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide mt-1">
                           Carbs
                         </div>
                       </div>
 
-                      <div className="bg-stone-50 p-3 text-center border-2 border-stone-100">
-                        <div className="text-2xl font-bold text-stone-900">
+                      <div className="bg-stone-50 p-3 text-center border-2 border-stone-100 overflow-hidden min-w-0">
+                        <div className="text-xs font-bold text-stone-900 leading-snug break-words">
                           {recipe.nutrition.fat}
                         </div>
-                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide">
+                        <div className="text-xs text-stone-500 font-bold uppercase tracking-wide mt-1">
                           Fat
                         </div>
                       </div>
@@ -438,9 +438,9 @@ function RecipeContent() {
           </div>
 
           {/* Right Column - Instructions & Tips */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-6 min-w-0 w-full overflow-hidden">
             {/* Instructions */}
-            <div className="bg-white p-8 border-2 border-stone-200">
+            <div className="bg-white p-4 md:p-8 border-2 border-stone-200 overflow-hidden w-full min-w-0">
               <h2 className="text-2xl font-bold text-stone-900 mb-6">
                 Step-by-Step Instructions
               </h2>
@@ -449,14 +449,14 @@ function RecipeContent() {
                 {recipe.instructions.map((step, index) => (
                   <div
                     key={step.step}
-                    className={`relative pl-12 pb-8 ${
+                    className={`relative pl-9 md:pl-12 pb-8 w-full min-w-0 ${
                       index !== recipe.instructions.length - 1
-                        ? "border-l-2 border-orange-300 ml-5"
-                        : "ml-5"
+                        ? "border-l-2 border-orange-300 ml-3 md:ml-5"
+                        : "ml-3 md:ml-5"
                     }`}
                   >
                     {/* Step Number */}
-                    <div className="absolute -left-5 top-0 w-10 h-10 bg-orange-600 text-white flex items-center justify-center font-bold border-2 border-orange-700">
+                    <div className="absolute -left-3 md:-left-5 top-0 w-6 h-6 md:w-10 md:h-10 bg-orange-600 text-white flex items-center justify-center font-bold border-2 border-orange-700 text-xs md:text-base">
                       {step.step}
                     </div>
 
@@ -469,7 +469,7 @@ function RecipeContent() {
                         {step.instruction}
                       </p>
                       {step.tip && (
-                        <div className="bg-orange-50 border-l-4 border-orange-600 p-4">
+                        <div className="bg-orange-50 border-l-4 border-orange-600 p-3 overflow-hidden">
                           <p className="text-sm text-orange-900 flex items-start gap-2">
                             <Lightbulb className="w-4 h-4 mt-0.5 flex-shrink-0 fill-orange-600" />
                             <span>
@@ -573,7 +573,7 @@ function RecipeContent() {
                             <Badge
                               key={j}
                               variant="outline"
-                              className="text-stone-600 border-2 border-stone-200"
+                              className="text-stone-600 border-2 border-stone-200 whitespace-normal h-auto text-left"
                             >
                               {alt}
                             </Badge>
