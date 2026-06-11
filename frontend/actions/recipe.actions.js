@@ -51,8 +51,20 @@ async function fetchRecipeImage(recipeName) {
 
     if (data.results && data.results.length > 0) {
       const photo = data.results[0];
-      console.log("✅ Found Unsplash image:", photo.urls.regular);
-      return photo.urls.regular;
+
+      // Strip Unsplash's long tracking query params, keep only base URL
+      // and add minimal sizing params so the URL fits in DB column (varchar 255)
+      const baseUrl = photo.urls.regular.split("?")[0];
+      const imageUrl = `${baseUrl}?w=1080&q=80`;
+
+      // Safety fallback in the rare case the URL is still too long
+      const finalUrl =
+        imageUrl.length > 255
+          ? `${photo.urls.small.split("?")[0]}?w=400&q=80`
+          : imageUrl;
+
+      console.log("✅ Found Unsplash image:", finalUrl);
+      return finalUrl;
     }
 
     console.log("ℹ️ No Unsplash image found for:", recipeName);
