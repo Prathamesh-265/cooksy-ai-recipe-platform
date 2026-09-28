@@ -75,6 +75,37 @@ async function fetchRecipeImage(recipeName) {
   }
 }
 
+// Hide Pro-only fields from non-Pro users so the paywall can't be
+// bypassed by reading the raw response (view-source, DevTools, network tab).
+// Keeps the same shape so the UI's blur/lock overlay still renders normally.
+function applyProGating(recipe, isPro) {
+  if (isPro || !recipe) return recipe;
+
+  const lockedNutrition = recipe.nutrition
+    ? Object.fromEntries(
+        Object.keys(recipe.nutrition).map((key) => [key, "•••"]),
+      )
+    : recipe.nutrition;
+
+  const lockedTips = Array.isArray(recipe.tips)
+    ? recipe.tips.map(() => "Upgrade to Pro to view this tip")
+    : recipe.tips;
+
+  const lockedSubstitutions = Array.isArray(recipe.substitutions)
+    ? recipe.substitutions.map((sub) => ({
+        original: sub.original,
+        alternatives: ["Upgrade to Pro to view substitutions"],
+      }))
+    : recipe.substitutions;
+
+  return {
+    ...recipe,
+    nutrition: lockedNutrition,
+    tips: lockedTips,
+    substitutions: lockedSubstitutions,
+  };
+}
+
 // Get or generate recipe details
 export async function getOrGenerateRecipe(formData) {
   try {
@@ -88,11 +119,37 @@ export async function getOrGenerateRecipe(formData) {
       throw new Error("Recipe name is required");
     }
 
+    // Reject absurdly long input before it ever reaches the AI prompt or database
+    if (recipeName.length > 100) {
+      throw new Error(
+        "Recipe name is too long. Please keep it under 100 characters.",
+      );
+    }
+
     // Normalize the title (e.g., "apple cake" → "Apple Cake")
     const normalizedTitle = normalizeTitle(recipeName);
     console.log("🔍 Searching for recipe:", normalizedTitle);
 
     const isPro = user.subscriptionTier === "pro";
+
+    // ✅ ARCJET RATE LIMIT CHECK
+    const arcjetClient = isPro ? proTierLimit : freeMealRecommendations;
+    const req = await request();
+    const decision = await arcjetClient.protect(req, {
+      userId: user.clerkId,
+      requested: 1,
+    });
+
+    if (decision.isDenied()) {
+      if (decision.reason.isRateLimit()) {
+        throw new Error(
+          `Monthly AI recipe limit reached. ${
+            isPro ? "Please contact support." : "Upgrade to Pro!"
+          }`,
+        );
+      }
+      throw new Error("Request denied");
+    }
 
     // Step 1: Check if recipe already exists in DB (case-insensitive search)
     const searchResponse = await fetch(
@@ -132,7 +189,7 @@ export async function getOrGenerateRecipe(formData) {
 
         return {
           success: true,
-          recipe: searchData.data[0],
+          recipe: applyProGating(searchData.data[0], isPro),
           recipeId: searchData.data[0].id,
           isSaved: isSaved,
           fromDatabase: true,
@@ -329,13 +386,16 @@ Guidelines:
 
     return {
       success: true,
-      recipe: {
-        ...recipeData,
-        title: normalizedTitle,
-        category,
-        cuisine,
-        imageUrl: imageUrl || "",
-      },
+      recipe: applyProGating(
+        {
+          ...recipeData,
+          title: normalizedTitle,
+          category,
+          cuisine,
+          imageUrl: imageUrl || "",
+        },
+        isPro,
+      ),
       recipeId: createdRecipe.data.id,
       isSaved: false,
       fromDatabase: false,

@@ -107,6 +107,54 @@ function RecipeContent() {
     }
   }, [removeData]);
 
+  // Add SEO structured data for search engines — does not render anything visible
+  useEffect(() => {
+    if (!recipe) return;
+
+    const jsonLd = {
+      "@context": "https://schema.org/",
+      "@type": "Recipe",
+      name: recipe.title,
+      description: recipe.description,
+      ...(recipe.imageUrl ? { image: [recipe.imageUrl] } : {}),
+      prepTime: `PT${recipe.prepTime}M`,
+      cookTime: `PT${recipe.cookTime}M`,
+      totalTime: `PT${parseInt(recipe.prepTime) + parseInt(recipe.cookTime)}M`,
+      recipeYield: `${recipe.servings} servings`,
+      recipeCategory: recipe.category,
+      recipeCuisine: recipe.cuisine,
+      recipeIngredient: recipe.ingredients?.map(
+        (ing) => `${ing.amount} ${ing.item}`,
+      ),
+      recipeInstructions: recipe.instructions?.map((step) => ({
+        "@type": "HowToStep",
+        name: step.title,
+        text: step.instruction,
+      })),
+    };
+
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.text = JSON.stringify(jsonLd);
+    document.head.appendChild(script);
+
+       return () => {
+      document.head.removeChild(script);
+    };
+  }, [recipe]);
+
+  // Show the recipe name in the browser tab — no visible page content changes
+  useEffect(() => {
+    if (!recipe?.title) return;
+
+    const previousTitle = document.title;
+    document.title = `${recipe.title} Recipe | Cooksy`;
+
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [recipe]);
+
   // Toggle save/unsave
   const handleToggleSave = async () => {
     if (!recipeId) return;

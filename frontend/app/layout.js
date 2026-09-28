@@ -13,8 +13,32 @@ const dmSans = DM_Sans({
 });
 
 export const metadata = {
-  title: "Cooksy – AI-Powered Recipe & Pantry Platform",
-  description: "Turn your leftovers into masterpieces with AI-powered recipes.",
+  title: {
+    default: "Cooksy – AI-Powered Recipe & Pantry Platform",
+    template: "%s | Cooksy",
+  },
+  description:
+    "Turn your leftovers into masterpieces with AI-powered recipes. Scan your pantry, get personalized recipe recommendations, and cook smarter with Cooksy.",
+  keywords: [
+    "AI recipes",
+    "recipe generator",
+    "pantry app",
+    "meal planning",
+    "cooking assistant",
+  ],
+  openGraph: {
+    title: "Cooksy – AI-Powered Recipe & Pantry Platform",
+    description:
+      "Turn your leftovers into masterpieces with AI-powered recipes.",
+    siteName: "Cooksy",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Cooksy – AI-Powered Recipe & Pantry Platform",
+    description:
+      "Turn your leftovers into masterpieces with AI-powered recipes.",
+  },
 };
 
 export default function RootLayout({ children }) {

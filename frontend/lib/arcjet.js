@@ -28,14 +28,14 @@ export const freePantryScans = aj.withRule(
   })
 );
 
-// Free tier meal recommendations (5 per month)
+// Free tier meal recommendations (20 per month)
 export const freeMealRecommendations = aj.withRule(
   tokenBucket({
     mode: "LIVE",
     characteristics: ["userId"],
-    refillRate: 5,
+    refillRate: 20,
     interval: "30d",
-    capacity: 5,
+    capacity: 20,
   })
 );
 

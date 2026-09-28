@@ -273,6 +273,23 @@ export async function deletePantryItem(formData) {
 
     const itemId = formData.get("itemId");
 
+    const ownerCheckResponse = await fetch(
+      `${STRAPI_URL}/api/pantry-items/${itemId}?populate=owner`,
+      {
+        headers: { Authorization: `Bearer ${STRAPI_API_TOKEN}` },
+        cache: "no-store",
+      },
+    );
+
+    if (!ownerCheckResponse.ok) {
+      throw new Error("Item not found");
+    }
+
+    const ownerCheckData = await ownerCheckResponse.json();
+    if (ownerCheckData.data?.owner?.id !== user.id) {
+      throw new Error("You do not have permission to delete this item");
+    }
+
     const response = await fetch(`${STRAPI_URL}/api/pantry-items/${itemId}`, {
       method: "DELETE",
       headers: {
@@ -306,6 +323,23 @@ export async function updatePantryItem(formData) {
     const name = formData.get("name");
     const quantity = formData.get("quantity");
 
+    const ownerCheckResponse = await fetch(
+      `${STRAPI_URL}/api/pantry-items/${itemId}?populate=owner`,
+      {
+        headers: { Authorization: `Bearer ${STRAPI_API_TOKEN}` },
+        cache: "no-store",
+      },
+    );
+
+    if (!ownerCheckResponse.ok) {
+      throw new Error("Item not found");
+    }
+
+    const ownerCheckData = await ownerCheckResponse.json();
+    if (ownerCheckData.data?.owner?.id !== user.id) {
+      throw new Error("You do not have permission to update this item");
+    }
+
     const response = await fetch(`${STRAPI_URL}/api/pantry-items/${itemId}`, {
       method: "PUT",
       headers: {
@@ -326,7 +360,7 @@ export async function updatePantryItem(formData) {
 
     const data = await response.json();
 
-    return {
+        return {
       success: true,
       item: data.data,
       message: "Item updated successfully",
