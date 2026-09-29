@@ -4,6 +4,20 @@ const STRAPI_URL =
   process.env.NEXT_PUBLIC_STRAPI_URL || "http://localhost:1337";
 const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN;
 console.log("TOKEN EXISTS:", !!STRAPI_API_TOKEN);
+
+// Retries a fetch once after a short delay if the first attempt fails
+// (covers transient backend slowness — a cold-starting Render instance
+// or a Neon connection waking up — without masking a real bad token).
+async function fetchWithRetry(url, options, retries = 1, delayMs = 400) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    if (retries <= 0) throw error;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    return fetchWithRetry(url, options, retries - 1, delayMs);
+  }
+}
+
 export const checkUser = async () => {
   const authData = await auth();
 
@@ -28,7 +42,7 @@ export const checkUser = async () => {
 
   try {
     // Check if user exists in Strapi
-    const existingUserResponse = await fetch(
+        const existingUserResponse = await fetchWithRetry(
       `${STRAPI_URL}/api/users?filters[clerkId][$eq]=${user.id}`,
       {
         headers: {
