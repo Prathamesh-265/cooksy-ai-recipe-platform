@@ -12,6 +12,41 @@ const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN;
 const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
 
 const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
+const EXTERNAL_REQUEST_TIMEOUT_MS = 15000;
+
+async function fetchWithTimeout(
+  url,
+  options = {},
+  timeoutMs = EXTERNAL_REQUEST_TIMEOUT_MS,
+) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function withTimeout(
+  promise,
+  timeoutMs = EXTERNAL_REQUEST_TIMEOUT_MS,
+) {
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = setTimeout(
+      () => reject(new Error("External service request timed out")),
+      timeoutMs,
+    );
+  });
+
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 // Helper function to normalize recipe title
 function normalizeTitle(title) {
@@ -31,7 +66,7 @@ async function fetchRecipeImage(recipeName) {
     }
 
     const searchQuery = `${recipeName}`;
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `https://api.unsplash.com/search/photos?query=${encodeURIComponent(
         searchQuery,
       )}&per_page=1&orientation=landscape`,
@@ -115,7 +150,7 @@ export async function getOrGenerateRecipe(formData) {
     }
 
     const recipeName = formData.get("recipeName");
-    if (!recipeName) {
+    if (typeof recipeName !== "string" || !recipeName.trim()) {
       throw new Error("Recipe name is required");
     }
 
@@ -152,7 +187,7 @@ export async function getOrGenerateRecipe(formData) {
     }
 
     // Step 1: Check if recipe already exists in DB (case-insensitive search)
-    const searchResponse = await fetch(
+    const searchResponse = await fetchWithTimeout(
       `${STRAPI_URL}/api/recipes?filters[title][$eqi]=${encodeURIComponent(
         normalizedTitle,
       )}&populate=*`,
@@ -164,14 +199,22 @@ export async function getOrGenerateRecipe(formData) {
       },
     );
 
-    if (searchResponse.ok) {
+    // A failed lookup is not the same as "no recipe found" — don't silently
+    // fall through to generating a new one if the backend itself failed.
+    if (!searchResponse.ok) {
+      const errorText = await searchResponse.text();
+      console.error("❌ Recipe search failed:", errorText);
+      throw new Error("Failed to search for recipe. Please try again.");
+    }
+
+    {
       const searchData = await searchResponse.json();
 
       if (searchData.data && searchData.data.length > 0) {
         console.log("✅ Recipe found in database:", searchData.data[0].id);
 
         // Check if user has saved this recipe
-        const savedRecipeResponse = await fetch(
+        const savedRecipeResponse = await fetchWithTimeout(
           `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${searchData.data[0].id}`,
           {
             headers: {
@@ -181,11 +224,14 @@ export async function getOrGenerateRecipe(formData) {
           },
         );
 
-        let isSaved = false;
-        if (savedRecipeResponse.ok) {
-          const savedData = await savedRecipeResponse.json();
-          isSaved = savedData.data && savedData.data.length > 0;
+        if (!savedRecipeResponse.ok) {
+          const errorText = await savedRecipeResponse.text();
+          console.error("❌ Saved-recipe lookup failed:", errorText);
+          throw new Error("Failed to load recipe. Please try again.");
         }
+
+        const savedData = await savedRecipeResponse.json();
+        const isSaved = savedData.data && savedData.data.length > 0;
 
         return {
           success: true,
@@ -273,7 +319,7 @@ Guidelines:
 - Keep total instructions under 12 steps
 `;
 
-    const result = await model.generateContent(prompt);
+    const result = await withTimeout(model.generateContent(prompt));
     const response = await result.response;
     const text = response.text();
 
@@ -287,6 +333,14 @@ Guidelines:
       recipeData = JSON.parse(cleanText);
     } catch (parseError) {
       console.error("Failed to parse Gemini response:", text);
+      throw new Error("Failed to generate recipe. Please try again.");
+    }
+
+    if (
+      !recipeData ||
+      typeof recipeData !== "object" ||
+      Array.isArray(recipeData)
+    ) {
       throw new Error("Failed to generate recipe. Please try again.");
     }
 
@@ -366,14 +420,17 @@ Guidelines:
       normalizedTitle,
     );
 
-    const createRecipeResponse = await fetch(`${STRAPI_URL}/api/recipes`, {
-      method: "POST",
+    const createRecipeResponse = await fetchWithTimeout(
+      `${STRAPI_URL}/api/recipes`,
+      {
+        method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${STRAPI_API_TOKEN}`,
       },
-      body: JSON.stringify(strapiRecipeData),
-    });
+        body: JSON.stringify(strapiRecipeData),
+      },
+    );
 
     if (!createRecipeResponse.ok) {
       const errorText = await createRecipeResponse.text();
@@ -423,7 +480,7 @@ export async function saveRecipeToCollection(formData) {
     }
 
     // Check if already saved
-    const existingResponse = await fetch(
+    const existingResponse = await fetchWithTimeout(
       `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${recipeId}`,
       {
         headers: {
@@ -433,32 +490,39 @@ export async function saveRecipeToCollection(formData) {
       },
     );
 
-    if (existingResponse.ok) {
-      const existingData = await existingResponse.json();
-      if (existingData.data && existingData.data.length > 0) {
-        return {
-          success: true,
-          alreadySaved: true,
-          message: "Recipe is already in your collection",
-        };
-      }
+    if (!existingResponse.ok) {
+      const errorText = await existingResponse.text();
+      console.error("❌ Saved-recipe check failed:", errorText);
+      throw new Error("Failed to save recipe. Please try again.");
+    }
+
+    const existingData = await existingResponse.json();
+    if (existingData.data && existingData.data.length > 0) {
+      return {
+        success: true,
+        alreadySaved: true,
+        message: "Recipe is already in your collection",
+      };
     }
 
     // Create saved recipe relation
-    const saveResponse = await fetch(`${STRAPI_URL}/api/saved-recipes`, {
-      method: "POST",
+    const saveResponse = await fetchWithTimeout(
+      `${STRAPI_URL}/api/saved-recipes`,
+      {
+        method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${STRAPI_API_TOKEN}`,
       },
-      body: JSON.stringify({
-        data: {
-          user: user.id,
-          recipe: recipeId,
-          savedAt: new Date().toISOString(),
-        },
-      }),
-    });
+        body: JSON.stringify({
+          data: {
+            user: user.id,
+            recipe: recipeId,
+            savedAt: new Date().toISOString(),
+          },
+        }),
+      },
+    );
 
     if (!saveResponse.ok) {
       const errorText = await saveResponse.text();
@@ -495,7 +559,7 @@ export async function removeRecipeFromCollection(formData) {
     }
 
     // Find saved recipe relation
-    const searchResponse = await fetch(
+    const searchResponse = await fetchWithTimeout(
       `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&filters[recipe][id][$eq]=${recipeId}`,
       {
         headers: {
@@ -520,7 +584,7 @@ export async function removeRecipeFromCollection(formData) {
 
     // Delete saved recipe relation
     const savedRecipeId = searchData.data[0].id;
-    const deleteResponse = await fetch(
+    const deleteResponse = await fetchWithTimeout(
       `${STRAPI_URL}/api/saved-recipes/${savedRecipeId}`,
       {
         method: "DELETE",
@@ -578,7 +642,7 @@ export async function getRecipesByPantryIngredients() {
     }
 
     // Get user's pantry items
-    const pantryResponse = await fetch(
+    const pantryResponse = await fetchWithTimeout(
       `${STRAPI_URL}/api/pantry-items?filters[owner][id][$eq]=${user.id}`,
       {
         headers: {
@@ -634,7 +698,7 @@ Rules:
 - Make recipes realistic and delicious
 `;
 
-    const result = await model.generateContent(prompt);
+    const result = await withTimeout(model.generateContent(prompt));
     const response = await result.response;
     const text = response.text();
 
@@ -647,6 +711,12 @@ Rules:
       recipeSuggestions = JSON.parse(cleanText);
     } catch (parseError) {
       console.error("Failed to parse Gemini response:", text);
+      throw new Error(
+        "Failed to generate recipe suggestions. Please try again.",
+      );
+    }
+
+    if (!Array.isArray(recipeSuggestions)) {
       throw new Error(
         "Failed to generate recipe suggestions. Please try again.",
       );
@@ -674,7 +744,7 @@ export async function getSavedRecipes() {
     }
 
     // Fetch saved recipes with populated recipe data
-    const response = await fetch(
+    const response = await fetchWithTimeout(
       `${STRAPI_URL}/api/saved-recipes?filters[user][id][$eq]=${user.id}&populate[recipe][populate]=*&sort=savedAt:desc`,
       {
         headers: {
