@@ -111,15 +111,18 @@ function RecipeContent() {
   useEffect(() => {
     if (!recipe) return;
 
+    const prepMinutes = parseInt(recipe.prepTime) || 0;
+    const cookMinutes = parseInt(recipe.cookTime) || 0;
+
     const jsonLd = {
       "@context": "https://schema.org/",
       "@type": "Recipe",
       name: recipe.title,
       description: recipe.description,
       ...(recipe.imageUrl ? { image: [recipe.imageUrl] } : {}),
-      prepTime: `PT${recipe.prepTime}M`,
-      cookTime: `PT${recipe.cookTime}M`,
-      totalTime: `PT${parseInt(recipe.prepTime) + parseInt(recipe.cookTime)}M`,
+      prepTime: `PT${prepMinutes}M`,
+      cookTime: `PT${cookMinutes}M`,
+      totalTime: `PT${prepMinutes + cookMinutes}M`,
       recipeYield: `${recipe.servings} servings`,
       recipeCategory: recipe.category,
       recipeCuisine: recipe.cuisine,
@@ -138,7 +141,7 @@ function RecipeContent() {
     script.text = JSON.stringify(jsonLd);
     document.head.appendChild(script);
 
-       return () => {
+    return () => {
       document.head.removeChild(script);
     };
   }, [recipe]);
@@ -220,8 +223,6 @@ function RecipeContent() {
       </div>
     );
   }
-
-  // console.log(recipe, recipeData);
 
   // Error state
   if (loadingRecipe === false && !recipe) {

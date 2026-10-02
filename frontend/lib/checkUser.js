@@ -42,7 +42,7 @@ export const checkUser = async () => {
 
   try {
     // Check if user exists in Strapi
-        const existingUserResponse = await fetchWithRetry(
+    const existingUserResponse = await fetchWithRetry(
       `${STRAPI_URL}/api/users?filters[clerkId][$eq]=${user.id}`,
       {
         headers: {
@@ -77,6 +77,12 @@ export const checkUser = async () => {
         },
       },
     );
+
+    if (!rolesResponse.ok) {
+      const errorText = await rolesResponse.text();
+      console.error("❌ Failed to fetch roles:", errorText);
+      return null;
+    }
 
     const rolesData = await rolesResponse.json();
     const authenticatedRole = rolesData.roles.find(
