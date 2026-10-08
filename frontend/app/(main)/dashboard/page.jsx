@@ -12,10 +12,13 @@ import {
 import { getCategoryIcon } from "@/lib/data";
 import CuisineGrid from "@/components/CuisineGrid";
 export default async function DashboardPage() {
-  // Fetch data server-side
-  const recipeData = await getRecipeOfTheDay();
-  const categoriesData = await getCategories();
-  const areasData = await getAreas();
+  // Fetch data server-side — run all three independently, in parallel,
+  // instead of waiting for each one before starting the next
+  const [recipeData, categoriesData, areasData] = await Promise.all([
+    getRecipeOfTheDay(),
+    getCategories(),
+    getAreas(),
+  ]);
 
   const recipeOfTheDay = recipeData?.recipe;
   const categories = categoriesData?.categories || [];
@@ -63,7 +66,7 @@ export default async function DashboardPage() {
               <div className="relative overflow-hidden rounded-lg bg-white border border-stone-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group cursor-pointer">
                 <div className="grid md:grid-cols-2 gap-0">
                   {/* Image */}
-                 <div className="relative aspect-4/3 md:aspect-auto border-b border-stone-200 md:border-b-0 md:border-r">
+                  <div className="relative aspect-4/3 md:aspect-auto border-b border-stone-200 md:border-b-0 md:border-r">
                     <Image
                       src={recipeOfTheDay.strMealThumb}
                       alt={recipeOfTheDay.strMeal}

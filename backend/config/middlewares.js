@@ -1,22 +1,27 @@
 module.exports = [
-  'strapi::logger',
-  'strapi::errors',
+  "strapi::logger",
+  "strapi::errors",
   {
-    name: 'strapi::cors',
+    name: "strapi::cors",
     config: {
       origin: [
-        'http://localhost:3000',
-        'https://cooksy-ai-recipe-platform.vercel.app',
+        "http://localhost:3000",
+        "https://cooksy-ai-recipe-platform.vercel.app",
       ],
-      headers: '*',
+      headers: ["Content-Type", "Authorization"],
       credentials: true,
     },
   },
-  'strapi::security',
-  'strapi::poweredBy',
-  'strapi::query',
-  'strapi::body',
-  'strapi::session',
-  'strapi::favicon',
-  'strapi::public',
+  "strapi::security",
+  {
+    name: "strapi::poweredBy",
+    config: {
+      enabled: false,
+    },
+  },
+  "strapi::query",
+  "strapi::body",
+  "strapi::session",
+  "strapi::favicon",
+  "strapi::public",
 ];

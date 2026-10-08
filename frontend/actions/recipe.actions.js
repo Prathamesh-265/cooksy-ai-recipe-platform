@@ -29,10 +29,7 @@ async function fetchWithTimeout(
   }
 }
 
-async function withTimeout(
-  promise,
-  timeoutMs = EXTERNAL_REQUEST_TIMEOUT_MS,
-) {
+async function withTimeout(promise, timeoutMs = EXTERNAL_REQUEST_TIMEOUT_MS) {
   let timeoutId;
   const timeout = new Promise((_, reject) => {
     timeoutId = setTimeout(
@@ -102,7 +99,6 @@ async function fetchRecipeImage(recipeName) {
       return finalUrl;
     }
 
-    console.log("ℹ️ No Unsplash image found for:", recipeName);
     return "";
   } catch (error) {
     console.error("❌ Error fetching Unsplash image:", error);
@@ -424,10 +420,10 @@ Guidelines:
       `${STRAPI_URL}/api/recipes`,
       {
         method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-      },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${STRAPI_API_TOKEN}`,
+        },
         body: JSON.stringify(strapiRecipeData),
       },
     );
@@ -510,15 +506,16 @@ export async function saveRecipeToCollection(formData) {
       `${STRAPI_URL}/api/saved-recipes`,
       {
         method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-      },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${STRAPI_API_TOKEN}`,
+        },
         body: JSON.stringify({
           data: {
             user: user.id,
             recipe: recipeId,
             savedAt: new Date().toISOString(),
+            uniqueKey: `${user.id}-${recipeId}`,
           },
         }),
       },

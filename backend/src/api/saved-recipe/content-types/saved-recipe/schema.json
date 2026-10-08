@@ -25,6 +25,10 @@
     },
     "savedAt": {
       "type": "datetime"
+    },
+    "uniqueKey": {
+      "type": "string",
+      "unique": true
     }
   }
 }

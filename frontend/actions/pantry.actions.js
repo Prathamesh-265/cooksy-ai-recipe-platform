@@ -140,35 +140,61 @@ export async function saveToPantry(formData) {
       throw new Error("No ingredients to save");
     }
 
-    // Create pantry items in Strapi
-    const savedItems = [];
-    for (const ingredient of ingredients) {
-      const response = await fetch(`${STRAPI_URL}/api/pantry-items`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${STRAPI_API_TOKEN}`,
-        },
-        body: JSON.stringify({
-          data: {
-            name: ingredient.name,
-            quantity: ingredient.quantity,
-            imageUrl: "",
-            owner: user.id,
+    // Create all pantry items in parallel instead of one-by-one, and track
+    // which ones actually succeeded so a partial failure isn't silently
+    // reported as "all saved".
+    const results = await Promise.allSettled(
+      ingredients.map((ingredient) =>
+        fetch(`${STRAPI_URL}/api/pantry-items`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${STRAPI_API_TOKEN}`,
           },
+          body: JSON.stringify({
+            data: {
+              name: ingredient.name,
+              quantity: ingredient.quantity,
+              imageUrl: "",
+              owner: user.id,
+            },
+          }),
+        }).then(async (response) => {
+          if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(
+              `Failed to save "${ingredient.name}": ${errorText}`,
+            );
+          }
+          const data = await response.json();
+          return data.data;
         }),
-      });
+      ),
+    );
 
-      if (response.ok) {
-        const data = await response.json();
-        savedItems.push(data.data);
+    const savedItems = [];
+    const failedItems = [];
+
+    results.forEach((result, i) => {
+      if (result.status === "fulfilled") {
+        savedItems.push(result.value);
+      } else {
+        console.error(
+          `❌ Failed to save pantry item "${ingredients[i].name}":`,
+          result.reason,
+        );
+        failedItems.push(ingredients[i].name);
       }
-    }
+    });
 
     return {
       success: true,
       savedItems,
-      message: `Saved ${savedItems.length} items to your pantry!`,
+      failedItems,
+      message:
+        failedItems.length === 0
+          ? `Saved ${savedItems.length} items to your pantry!`
+          : `Saved ${savedItems.length} of ${ingredients.length} items. Failed: ${failedItems.join(", ")}`,
     };
   } catch (error) {
     console.error("Error saving to pantry:", error);
@@ -360,7 +386,7 @@ export async function updatePantryItem(formData) {
 
     const data = await response.json();
 
-        return {
+    return {
       success: true,
       item: data.data,
       message: "Item updated successfully",
