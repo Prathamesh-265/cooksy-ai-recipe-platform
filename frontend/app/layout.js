@@ -40,6 +40,9 @@ export const metadata = {
     description:
       "Turn your leftovers into masterpieces with AI-powered recipes.",
   },
+  verification: {
+    google: "ppTxe13j-TkpE7PyrXlGcmAko__8s-kRxVpBIktNcs4",
+  },
 };
 
 export default function RootLayout({ children }) {
