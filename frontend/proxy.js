@@ -20,7 +20,7 @@ const aj = arcjet({
 
     // Bot detection - allow search engines, block malicious bots
     detectBot({
-      mode: "LIVE",
+      mode: "DRY_RUN",
       allow: [
         "CATEGORY:SEARCH_ENGINE", // Google, Bing, etc.
         "CATEGORY:PREVIEW", // Link previews (Slack, Discord, etc.)
