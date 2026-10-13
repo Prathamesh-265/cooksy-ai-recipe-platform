@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import { clerkAppearance } from "@/lib/clerk-appearance";
 import Image from "next/image";
 import AppLoader from "@/components/AppLoader";
+import { GoogleAnalytics } from "@next/third-parties/google";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -89,6 +90,7 @@ export default function RootLayout({ children }) {
               </div>
             </footer>
           </AppLoader>
+          <GoogleAnalytics gaId="G-LBNJS483Y2" />
         </body>
       </html>
     </ClerkProvider>
