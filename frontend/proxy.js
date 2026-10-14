@@ -9,27 +9,29 @@ const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
 ]);
 
-// Arcjet global protection
-const aj = arcjet({
+const ajBase = arcjet({
   key: process.env.ARCJET_KEY,
   rules: [
-    // Shield WAF - protects against SQL injection, XSS, etc.
     shield({
       mode: "LIVE", // Change to "DRY_RUN" to test without blocking
-    }),
-
-    // Bot detection - allow search engines, block malicious bots
-    detectBot({
-      mode: "LIVE",
-      allow: [
-        "CATEGORY:SEARCH_ENGINE", // Google, Bing, etc.
-        "CATEGORY:PREVIEW", // Link previews (Slack, Discord, etc.)
-      ],
     }),
   ],
 });
 
+// Extra layer for protected app routes: adds bot detection on top of shield
+const ajProtected = ajBase.withRule(
+  detectBot({
+    mode: "LIVE",
+    allow: [
+      "CATEGORY:SEARCH_ENGINE", // Google, Bing, etc.
+      "CATEGORY:PREVIEW", // Link previews (Slack, Discord, etc.)
+    ],
+  }),
+);
+
 export default clerkMiddleware(async (auth, req) => {
+  const aj = isProtectedRoute(req) ? ajProtected : ajBase;
+
   // Apply Arcjet protection FIRST (before Clerk auth check)
   const decision = await aj.protect(req);
 
